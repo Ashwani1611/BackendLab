@@ -1,12 +1,9 @@
-
-# BackendLab - Customer Management ER Diagram
-
-```mermaid
 erDiagram
 
-    CUSTOMER ||--o{ ORDER : places
     CUSTOMER ||--o| CUSTOMER_PROFILE : has
-    CUSTOMER }o--o{ PRODUCT : purchases
+    CUSTOMER ||--o{ ORDER : places
+    ORDER ||--o{ ORDER_ITEM : contains
+    PRODUCT ||--o{ ORDER_ITEM : included_in
 
     CUSTOMER {
         bigint id PK
@@ -21,14 +18,6 @@ erDiagram
         datetime updated_at
     }
 
-    ORDER {
-        bigint id PK
-        bigint customer_id FK
-        varchar order_number UK
-        decimal amount
-        datetime created_at
-    }
-
     CUSTOMER_PROFILE {
         bigint id PK
         bigint customer_id FK,UK
@@ -41,5 +30,25 @@ erDiagram
         bigint id PK
         varchar name
         decimal price
+        boolean is_active
+        datetime created_at
+        datetime updated_at
     }
-```
+
+    ORDER {
+        bigint id PK
+        bigint customer_id FK
+        varchar order_number UK
+        decimal amount
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+
+    ORDER_ITEM {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        integer quantity
+        decimal unit_price
+    }
