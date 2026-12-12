@@ -1,9 +1,18 @@
-from django.urls import path
 
+from django.urls import path
 from . import views
 
-
 urlpatterns = [
-    path("health/", views.customer_health, name="customer-health"),
-    path("info/",views.customer_info,name="customer-info"),
+
+    path(
+        "",
+        views.CustomerListCreateAPIView.as_view(),
+        name="customer-list-create"
+    ),
+
+    path(
+        "<int:pk>/",
+        views.CustomerDetailAPIView.as_view(),
+        name="customer-detail"
+    ),
 ]
