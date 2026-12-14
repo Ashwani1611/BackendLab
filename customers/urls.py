@@ -14,4 +14,10 @@ urlpatterns = [
         views.CustomerDetailAPIView.as_view(),
         name="customer-detail"
     ),
+
+    path(
+        "orders/",
+        views.OrderListAPIView.as_view(),
+        name="order-list"
+    ),
 ]

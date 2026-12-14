@@ -4,8 +4,8 @@ from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Customer
-from .serializers import CustomerSerializer
+from .models import Customer , Order
+from .serializers import CustomerSerializer , OrderSerializer
 from .pagination import CustomerPagination
 from rest_framework.exceptions import ValidationError
 from django.db.models.deletion import ProtectedError
@@ -15,7 +15,7 @@ from django.db import IntegrityError , transaction
 class CustomerListCreateAPIView(APIView):
 
     def get(self, request):
-        customers = Customer.objects.all()
+        customers = Customer.objects.prefetch_related("orders")
 
         is_active = request.query_params.get("is_active")
         search = request.query_params.get("search")
@@ -38,15 +38,7 @@ class CustomerListCreateAPIView(APIView):
                     "is_active": "Must be either 'true' or 'false'."
                 })
         ordering = request.query_params.get("ordering")
-
-        allowed_ordering_fields = {
-            "first_name",
-            "last_name",
-            "email",
-            "company",
-            "created_at",
-            "updated_at",
-        }
+        allowed_ordering_fields = {"first_name","last_name","email","company","created_at","updated_at",}
 
         if ordering:
             field_name = ordering.lstrip("-")
@@ -123,5 +115,12 @@ class CustomerDetailAPIView(APIView):
                 },
                 status=status.HTTP_409_CONFLICT
             )
-
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+class OrderListAPIView(APIView):
+
+    def get(self, request):
+        orders = Order.objects.select_related("customer")
+        serializer = OrderSerializer(orders,many=True)
+        return Response(serializer.data)
+    
