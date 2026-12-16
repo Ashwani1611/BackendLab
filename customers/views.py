@@ -1,4 +1,3 @@
-from django.http import JsonResponse
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
@@ -17,7 +16,11 @@ from .permissions import (
     IsAuthenticatedReadStaffWrite,
     IsStaffOrReadOnlyObject,
 )
+from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .throttles import LoginRateThrottle
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.tokens import RefreshToken
 
 # ============================================================
 # CUSTOMER LIST + CREATE
@@ -26,22 +29,16 @@ from .permissions import (
 # ============================================================
 
 class CustomerListCreateAPIView(APIView):
-
-    # Authenticated users can READ.
-    # Only staff users can WRITE.
     permission_classes = [IsAuthenticatedReadStaffWrite]
 
     def get(self, request):
-        print("REQUEST USER:", request.user)
-
         customers = Customer.objects.prefetch_related("orders")
 
         is_active = request.query_params.get("is_active")
         search = request.query_params.get("search")
-
-        # -------------------------
+       
         # Search
-        # -------------------------
+       
         if search:
             customers = customers.filter(
                 Q(first_name__icontains=search)
@@ -49,10 +46,9 @@ class CustomerListCreateAPIView(APIView):
                 | Q(email__icontains=search)
                 | Q(company__icontains=search)
             )
-
-        # -------------------------
+       
         # is_active filter
-        # -------------------------
+        
         if is_active is not None:
             if is_active.lower() == "true":
                 customers = customers.filter(is_active=True)
@@ -64,10 +60,9 @@ class CustomerListCreateAPIView(APIView):
                 raise ValidationError({
                     "is_active": "Must be either 'true' or 'false'."
                 })
-
-        # -------------------------
+       
         # Ordering
-        # -------------------------
+       
         ordering = request.query_params.get("ordering")
 
         allowed_ordering_fields = {
@@ -259,18 +254,42 @@ class CustomerDetailAPIView(APIView):
 # ============================================================
 
 class OrderListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        orders = Order.objects.select_related("customer")
+        serializer = OrderSerializer(orders, many=True)
+        return Response(serializer.data)
 
-        orders = Order.objects.select_related(
-            "customer"
-        )
 
-        serializer = OrderSerializer(
-            orders,
-            many=True
-        )
+    
+class SecureTokenObtainPairView(TokenObtainPairView):
+    throttle_classes = [LoginRateThrottle]
+
+
+class LogoutAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refresh_token = request.data.get("refresh")
+
+        if not refresh_token:
+            return Response(
+                {"detail": "Refresh token is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+
+        except Exception:
+            return Response(
+                {"detail": "Invalid refresh token."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         return Response(
-            serializer.data
+            {"detail": "Logout successful."},
+            status=status.HTTP_200_OK,
         )
